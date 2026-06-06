@@ -3,6 +3,8 @@
 서버 리소스 및 서비스 상태를 실시간으로 모니터링하는 대시보드 프론트엔드입니다.  
 백엔드(Express)와 함께 동작하며, SSE(Server-Sent Events) 기반 실시간 업데이트를 지원합니다.
 
+**프로덕션 URL**: https://monitor.jaeyonging.com
+
 ## 기술 스택
 
 | 분류 | 기술 |

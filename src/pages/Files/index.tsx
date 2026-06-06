@@ -260,7 +260,8 @@ export default function Files() {
 
       {/* 파일 목록 */}
       <div className="rounded-xl border border-slate-800 overflow-hidden">
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+        <table className="w-full text-sm min-w-[480px]">
           <thead>
             <tr className="bg-slate-800/50">
               {cols.map(({ key, label }) => (
@@ -307,6 +308,7 @@ export default function Files() {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       {listing && !loading && (
