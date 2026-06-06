@@ -7,8 +7,8 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
 
-type NavItem = { to: string; icon: LucideIcon; label: string; guestHidden?: boolean }
-type NavGroup = { label: string; guestHidden?: boolean; items: NavItem[] }
+type NavItem = { to: string; icon: LucideIcon; label: string }
+type NavGroup = { label: string; items: NavItem[] }
 
 const navGroups: NavGroup[] = [
   {
@@ -31,7 +31,6 @@ const navGroups: NavGroup[] = [
   },
   {
     label: '도구',
-    guestHidden: true,
     items: [
       { to: '/logs', icon: FileText, label: '로그 뷰어' },
       { to: '/files', icon: FolderOpen, label: '파일 탐색기' },
@@ -43,7 +42,7 @@ const navGroups: NavGroup[] = [
     items: [
       { to: '/analytics', icon: BarChart2, label: '방문 통계' },
       { to: '/alerts', icon: Bell, label: '알람' },
-      { to: '/settings', icon: Settings, label: '설정', guestHidden: true },
+      { to: '/settings', icon: Settings, label: '설정' },
     ],
   },
 ]
@@ -80,14 +79,10 @@ export default function Layout() {
         </div>
 
         <nav className="flex-1 px-2 py-2 flex flex-col gap-0 overflow-y-auto">
-          {navGroups.map(group => {
-            if (isGuest && group.guestHidden) return null
-            const visibleItems = group.items.filter(item => !(isGuest && item.guestHidden))
-            if (visibleItems.length === 0) return null
-            return (
-              <div key={group.label} className="mb-1">
-                <p className="text-slate-700 text-[10px] font-medium uppercase tracking-wider px-3 py-1.5">{group.label}</p>
-                {visibleItems.map(({ to, icon: Icon, label }) => (
+          {navGroups.map(group => (
+            <div key={group.label} className="mb-1">
+              <p className="text-slate-700 text-[10px] font-medium uppercase tracking-wider px-3 py-1.5">{group.label}</p>
+              {group.items.map(({ to, icon: Icon, label }) => (
                   <NavLink
                     key={to}
                     to={to}
@@ -100,10 +95,9 @@ export default function Layout() {
                     <Icon size={15} />
                     {label}
                   </NavLink>
-                ))}
-              </div>
-            )
-          })}
+              ))}
+            </div>
+          ))}
         </nav>
 
         <div className="px-3 py-3 border-t border-slate-800 shrink-0">
@@ -137,7 +131,7 @@ export default function Layout() {
         )}
       </header>
 
-      <main className="flex-1 min-h-screen lg:ml-56 pt-14 lg:pt-0">
+      <main className="flex-1 min-w-0 min-h-screen lg:ml-56 pt-14 lg:pt-0">
         <Outlet />
       </main>
     </div>

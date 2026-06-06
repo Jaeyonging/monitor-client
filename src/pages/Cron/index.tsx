@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { RefreshCw, Clock, Calendar } from 'lucide-react'
 import { getCronJobs } from '../../api'
+import { useAuthStore } from '../../store/authStore'
+import GuestBlock from '../../component/GuestBlock'
 import type { CronJob } from '../../types'
 
 const SCHEDULE_LABELS: Record<string, string> = {
@@ -22,6 +24,7 @@ function ScheduleTag({ schedule }: { schedule: string }) {
 }
 
 export default function Cron() {
+  const isGuest = useAuthStore(s => s.isGuest)
   const [jobs, setJobs] = useState<CronJob[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('')
@@ -33,7 +36,9 @@ export default function Cron() {
       .finally(() => setLoading(false))
   }
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { if (!isGuest) load() }, [isGuest])
+
+  if (isGuest) return <GuestBlock message="크론 작업은 관리자만 볼 수 있습니다." />
 
   const filtered = jobs.filter(j =>
     !filter ||

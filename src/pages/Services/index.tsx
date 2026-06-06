@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react'
 import { Wifi, WifiOff, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
 import { useSSE } from '../../hooks/useSSE'
+import { useAuthStore } from '../../store/authStore'
+import GuestBlock from '../../component/GuestBlock'
 import type { ProcessList } from '../../types'
 
 type SortKey = 'pid' | 'name' | 'cpu' | 'mem' | 'memRss' | 'state' | 'command'
@@ -27,21 +29,13 @@ function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; s
 }
 
 export default function Services() {
+  const isGuest = useAuthStore(s => s.isGuest)
   const [data, setData] = useState<ProcessList | null>(null)
   const [search, setSearch] = useState('')
   const [sortKey, setSortKey] = useState<SortKey>('cpu')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
 
   const connected = useSSE<ProcessList>('/api/services/stream', setData)
-
-  function handleSort(key: SortKey) {
-    if (sortKey === key) {
-      setSortDir(d => d === 'asc' ? 'desc' : 'asc')
-    } else {
-      setSortKey(key)
-      setSortDir('desc')
-    }
-  }
 
   const sorted = useMemo(() => {
     const list = data?.list.filter(p =>
@@ -60,6 +54,17 @@ export default function Services() {
         : String(bv).localeCompare(String(av))
     })
   }, [data, search, sortKey, sortDir])
+
+  if (isGuest) return <GuestBlock message="프로세스 목록은 관리자만 볼 수 있습니다." />
+
+  function handleSort(key: SortKey) {
+    if (sortKey === key) {
+      setSortDir(d => d === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortKey(key)
+      setSortDir('desc')
+    }
+  }
 
   const cols: { key: SortKey; label: string }[] = [
     { key: 'pid', label: 'PID' },

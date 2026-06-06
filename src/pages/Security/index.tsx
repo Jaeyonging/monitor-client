@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Shield, RefreshCw, Wifi, Network, AlertTriangle, UserCheck, Lock, Server, X, ChevronRight } from 'lucide-react'
 import { getSecurityData } from '../../api'
 import { useAuthStore } from '../../store/authStore'
+import GuestBlock from '../../component/GuestBlock'
 import type { SecurityData } from '../../types'
 
 type DrawerType = 'connections' | 'failed' | null
@@ -52,17 +53,7 @@ export default function Security() {
   const [drawer, setDrawer] = useState<DrawerType>(null)
   const isGuest = useAuthStore(s => s.isGuest)
 
-  if (isGuest) {
-    return (
-      <div className="p-4 lg:p-6 flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <Shield size={40} className="text-slate-700 mx-auto mb-3" />
-          <p className="text-slate-400 font-medium">보안 정보는 관리자만 볼 수 있습니다.</p>
-          <p className="text-slate-600 text-sm mt-1">서버 IP, 포트, 접속 기록 등 민감한 정보를 포함합니다.</p>
-        </div>
-      </div>
-    )
-  }
+  if (isGuest) return <GuestBlock message="보안 정보는 관리자만 볼 수 있습니다." />
 
   async function load() {
     setLoading(true)
@@ -209,7 +200,8 @@ export default function Security() {
       {/* 활성 연결 드로어 */}
       {drawer === 'connections' && data && (
         <Drawer title={`활성 연결 (${data.activeConnectionsList.length}개)`} onClose={() => setDrawer(null)}>
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[420px]">
             <thead className="sticky top-0 bg-slate-900">
               <tr className="bg-slate-800/60">
                 <th className="text-left px-4 py-2.5 text-slate-500 text-xs font-medium">로컬</th>
@@ -232,13 +224,15 @@ export default function Security() {
               ))}
             </tbody>
           </table>
+          </div>
         </Drawer>
       )}
 
       {/* 로그인 실패 드로어 */}
       {drawer === 'failed' && data && (
         <Drawer title={`로그인 실패 기록 (최근 ${data.failedLoginsList.length}건)`} onClose={() => setDrawer(null)}>
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[400px]">
             <thead className="sticky top-0 bg-slate-900">
               <tr className="bg-slate-800/60">
                 <th className="text-left px-4 py-2.5 text-slate-500 text-xs font-medium">시간</th>
@@ -264,6 +258,7 @@ export default function Security() {
               ))}
             </tbody>
           </table>
+          </div>
         </Drawer>
       )}
     </div>
