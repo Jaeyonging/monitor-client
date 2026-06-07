@@ -263,6 +263,38 @@ export interface AlertHistory {
   triggered_at: string
 }
 
+// Projects / 포트 관리
+export interface Project {
+  id: number
+  name: string
+  subdomain: string
+  domain: string
+  port: number
+  description: string | null
+  health_endpoint_id: number | null
+  apache_applied: boolean
+  apache_enabled: boolean
+  listening: boolean
+  process: string | null
+  pid: number | null
+  is_healthy: boolean | null
+  last_status: number | null
+  last_checked: string | null
+  created_at: string
+}
+
+export interface ListeningPort {
+  port: number
+  process: string | null
+  pid: number | null
+  address: string
+}
+
+export interface PortScanResult {
+  listening: ListeningPort[]
+  suggestedPort: number | null
+}
+
 // Settings
 export interface AppSettings {
   alert_email: string

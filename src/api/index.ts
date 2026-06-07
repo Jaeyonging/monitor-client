@@ -5,6 +5,7 @@ import type {
   AnalyticsIPDetail, AnalyticsPageDetail,
   SysInfoData, DiskIOData, DbStats, DbTable, DbSchema, QueryResult,
   SslCert, CronJob, AlertRule, AlertHistory, AppSettings,
+  Project, PortScanResult,
 } from '../types'
 
 const api = axios.create({ baseURL: '/api' })
@@ -159,6 +160,22 @@ export const getAlertHistory = (limit = 50) =>
 
 export const clearAlertHistory = () =>
   api.post('/alerts/history/clear')
+
+// Projects / 포트 관리
+export const getProjects = () =>
+  api.get<Project[]>('/projects')
+
+export const scanPorts = () =>
+  api.get<PortScanResult>('/projects/scan')
+
+export const createProject = (data: { name: string; subdomain: string; port: number; description?: string }) =>
+  api.post<Project & { warning?: string }>('/projects', data)
+
+export const applyProject = (id: number) =>
+  api.post<{ message: string; output: string }>(`/projects/${id}/apply`)
+
+export const deleteProject = (id: number) =>
+  api.post<{ message: string; warning?: string }>(`/projects/${id}/delete`)
 
 // Settings
 export const getSettings = () =>

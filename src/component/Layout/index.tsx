@@ -3,7 +3,7 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Cpu, HeartPulse, FileText, LogOut, Server, Menu, X,
   FolderOpen, Shield, BarChart2, Info, Database, ShieldCheck, Clock,
-  Bell, Settings, Terminal, type LucideIcon
+  Bell, Settings, Terminal, Network, type LucideIcon
 } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
 
@@ -26,6 +26,7 @@ const navGroups: NavGroup[] = [
       { to: '/database', icon: Database, label: 'DB 모니터링' },
       { to: '/security', icon: Shield, label: '보안' },
       { to: '/ssl', icon: ShieldCheck, label: 'SSL 인증서' },
+      { to: '/ports', icon: Network, label: '포트 관리' },
       { to: '/cron', icon: Clock, label: '크론 작업' },
     ],
   },

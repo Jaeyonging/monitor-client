@@ -16,6 +16,7 @@ import Cron from '../pages/Cron'
 import Alerts from '../pages/Alerts'
 import Settings from '../pages/Settings'
 import Terminal from '../pages/Terminal'
+import Ports from '../pages/Ports'
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const token = useAuthStore(s => s.token)
@@ -44,6 +45,7 @@ export default function AppRoutes() {
         <Route path="sysinfo" element={<SysInfo />} />
         <Route path="database" element={<Database />} />
         <Route path="ssl" element={<Ssl />} />
+        <Route path="ports" element={<Ports />} />
         <Route path="cron" element={<Cron />} />
         <Route path="alerts" element={<Alerts />} />
         <Route path="settings" element={<Settings />} />
