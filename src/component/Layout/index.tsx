@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import {
+  RotateCw,
   LayoutDashboard, Cpu, HeartPulse, FileText, LogOut, Server, Menu, X,
   FolderOpen, Shield, BarChart2, Info, Database, ShieldCheck, Clock,
   Bell, Settings, Terminal, Network, type LucideIcon
@@ -14,48 +15,49 @@ const navGroups: NavGroup[] = [
   {
     label: '모니터링',
     items: [
-      { to: '/', icon: LayoutDashboard, label: '대시보드' },
-      { to: '/services', icon: Cpu, label: '프로세스' },
-      { to: '/healthcheck', icon: HeartPulse, label: '헬스체크' },
-      { to: '/sysinfo', icon: Info, label: '시스템 정보' },
+      { to: '/dashboard', icon: LayoutDashboard, label: '대시보드' },
+      { to: '/dashboard/services', icon: Cpu, label: '프로세스' },
+      { to: '/dashboard/healthcheck', icon: HeartPulse, label: '헬스체크' },
+      { to: '/dashboard/pm2', icon: RotateCw, label: 'PM2 감시' },
+      { to: '/dashboard/sysinfo', icon: Info, label: '시스템 정보' },
     ],
   },
   {
     label: '인프라',
     items: [
-      { to: '/database', icon: Database, label: 'DB 모니터링' },
-      { to: '/security', icon: Shield, label: '보안' },
-      { to: '/ssl', icon: ShieldCheck, label: 'SSL 인증서' },
-      { to: '/ports', icon: Network, label: '포트 관리' },
-      { to: '/cron', icon: Clock, label: '크론 작업' },
+      { to: '/dashboard/database', icon: Database, label: 'DB 모니터링' },
+      { to: '/dashboard/security', icon: Shield, label: '보안' },
+      { to: '/dashboard/ssl', icon: ShieldCheck, label: 'SSL 인증서' },
+      { to: '/dashboard/ports', icon: Network, label: '포트 관리' },
+      { to: '/dashboard/cron', icon: Clock, label: '크론 작업' },
     ],
   },
   {
     label: '도구',
     items: [
-      { to: '/logs', icon: FileText, label: '로그 뷰어' },
-      { to: '/files', icon: FolderOpen, label: '파일 탐색기' },
-      { to: '/terminal', icon: Terminal, label: '터미널' },
+      { to: '/dashboard/logs', icon: FileText, label: '로그 뷰어' },
+      { to: '/dashboard/files', icon: FolderOpen, label: '파일 탐색기' },
+      { to: '/dashboard/terminal', icon: Terminal, label: '터미널' },
     ],
   },
   {
     label: '분석 / 설정',
     items: [
-      { to: '/analytics', icon: BarChart2, label: '방문 통계' },
-      { to: '/alerts', icon: Bell, label: '알람' },
-      { to: '/settings', icon: Settings, label: '설정' },
+      { to: '/dashboard/analytics', icon: BarChart2, label: '방문 통계' },
+      { to: '/dashboard/alerts', icon: Bell, label: '알람' },
+      { to: '/dashboard/settings', icon: Settings, label: '설정' },
     ],
   },
 ]
 
 export default function Layout() {
-  const { email, isGuest, logout } = useAuthStore()
+  const { email, logout } = useAuthStore()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   function handleLogout() {
     logout()
-    navigate('/login')
+    navigate('/')
   }
 
   function closeSidebar() {
@@ -87,7 +89,7 @@ export default function Layout() {
                   <NavLink
                     key={to}
                     to={to}
-                    end={to === '/'}
+                    end={to === '/dashboard'}
                     onClick={closeSidebar}
                     className={({ isActive }) =>
                       `flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-colors ${isActive ? 'bg-indigo-500/15 text-indigo-400 font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'}`
@@ -102,19 +104,13 @@ export default function Layout() {
         </nav>
 
         <div className="px-3 py-3 border-t border-slate-800 shrink-0">
-          {isGuest ? (
-            <div className="px-2 py-1 mb-1">
-              <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/20">게스트</span>
-            </div>
-          ) : (
-            <p className="text-slate-600 text-xs px-2 py-1 truncate">{email}</p>
-          )}
+          <p className="text-slate-600 text-xs px-2 py-1 truncate">{email}</p>
           <button
             onClick={handleLogout}
             className="mt-1 w-full flex items-center gap-2 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-slate-100 text-[13px] transition-colors"
           >
             <LogOut size={14} />
-            {isGuest ? '로그인' : '로그아웃'}
+            로그아웃
           </button>
         </div>
       </aside>
@@ -127,9 +123,6 @@ export default function Layout() {
           <Server size={16} className="text-indigo-400" />
           <span className="text-slate-100 font-semibold text-[15px]">Server Monitor</span>
         </div>
-        {isGuest && (
-          <span className="ml-auto text-xs font-medium px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/20">게스트</span>
-        )}
       </header>
 
       <main className="flex-1 min-w-0 min-h-screen lg:ml-56 pt-14 lg:pt-0">

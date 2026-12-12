@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Server } from 'lucide-react'
-import { sendCode, verifyCode, guestLogin } from '../../api'
+import { useNavigate, Link } from 'react-router-dom'
+import { Server, ArrowLeft } from 'lucide-react'
+import { sendCode, verifyCode } from '../../api'
 import { useAuthStore } from '../../store/authStore'
 
 export default function Login() {
@@ -9,7 +9,6 @@ export default function Login() {
   const setAuth = useAuthStore(s => s.setAuth)
 
   const [step, setStep] = useState<'email' | 'code'>('email')
-  const [guestLoading, setGuestLoading] = useState(false)
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [loading, setLoading] = useState(false)
@@ -38,7 +37,7 @@ export default function Login() {
     try {
       const res = await verifyCode(email, code)
       setAuth(res.data.token, res.data.email)
-      navigate('/')
+      navigate('/dashboard')
     } catch (err: any) {
       setError(err.response?.data?.error || '인증에 실패했습니다.')
     } finally {
@@ -46,20 +45,13 @@ export default function Login() {
     }
   }
 
-  async function handleGuest() {
-    setGuestLoading(true)
-    try {
-      const res = await guestLogin()
-      setAuth(res.data.token, 'guest', true)
-      navigate('/')
-    } finally {
-      setGuestLoading(false)
-    }
-  }
-
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-950">
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 w-full max-w-sm">
+        <Link to="/" className="inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-300 text-xs mb-4 transition-colors">
+          <ArrowLeft size={13} />
+          상태 페이지로
+        </Link>
         <div className="flex items-center gap-2 mb-2">
           <Server size={22} className="text-indigo-400" />
           <h1 className="text-xl font-bold text-slate-100">Server Monitor</h1>
@@ -77,17 +69,6 @@ export default function Login() {
           <div className="mb-4 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm">
             {success}
           </div>
-        )}
-
-        {step === 'email' && (
-          <button
-            type="button"
-            onClick={handleGuest}
-            disabled={guestLoading}
-            className="w-full py-2.5 mb-3 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-300 rounded-lg text-sm font-medium transition-colors border border-slate-700"
-          >
-            {guestLoading ? '접속 중...' : '게스트로 보기'}
-          </button>
         )}
 
         {step === 'email' ? (

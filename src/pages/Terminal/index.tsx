@@ -4,10 +4,9 @@ import { Terminal } from 'xterm'
 import { FitAddon } from 'xterm-addon-fit'
 import 'xterm/css/xterm.css'
 import { useAuthStore } from '../../store/authStore'
-import GuestBlock from '../../component/GuestBlock'
+import { getStreamTicket } from '../../api'
 
 export default function TerminalPage() {
-  const isGuest = useAuthStore(s => s.isGuest)
   const termRef = useRef<HTMLDivElement>(null)
   const xtermRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
@@ -16,7 +15,6 @@ export default function TerminalPage() {
   const [fullscreen, setFullscreen] = useState(false)
   const token = useAuthStore(s => s.token)
 
-  if (isGuest) return <GuestBlock message="터미널은 관리자만 사용할 수 있습니다." />
 
   useEffect(() => {
     if (!termRef.current) return
@@ -60,42 +58,58 @@ export default function TerminalPage() {
     xtermRef.current = term
     fitRef.current = fit
 
-    // WebSocket 연결
+    // WebSocket 연결 — JWT 를 URL 에 싣지 않도록 1회용 티켓을 먼저 받는다
+    let disposed = false
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const ws = new WebSocket(`${proto}//${window.location.host}/ws/terminal?token=${token}`)
-    wsRef.current = ws
+    getStreamTicket()
+      .then(({ data }) => {
+        if (disposed) return
+        const ws = new WebSocket(`${proto}//${window.location.host}/ws/terminal?ticket=${encodeURIComponent(data.ticket)}`)
+        wsRef.current = ws
 
-    ws.onopen = () => setStatus('connected')
-    ws.onclose = () => {
-      setStatus('closed')
-      term.write('\r\n\x1b[31m[연결 끊김]\x1b[0m\r\n')
-    }
-    ws.onerror = () => setStatus('error')
-    ws.onmessage = (e) => {
-      try {
-        const msg = JSON.parse(e.data)
-        if (msg.type === 'data') term.write(msg.data)
-        else if (msg.type === 'error') term.write(`\r\n\x1b[31m${msg.data}\x1b[0m\r\n`)
-      } catch {}
-    }
+        ws.onopen = () => {
+          setStatus('connected')
+          ws.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }))
+        }
+        ws.onclose = () => {
+          setStatus('closed')
+          term.write('\r\n\x1b[31m[연결 끊김]\x1b[0m\r\n')
+        }
+        ws.onerror = () => setStatus('error')
+        ws.onmessage = (e) => {
+          try {
+            const msg = JSON.parse(e.data)
+            if (msg.type === 'data') term.write(msg.data)
+            else if (msg.type === 'error') term.write(`\r\n\x1b[31m${msg.data}\x1b[0m\r\n`)
+          } catch {}
+        }
+      })
+      .catch(() => {
+        if (disposed) return
+        setStatus('error')
+        term.write('\r\n\x1b[31m[터미널 인증 실패]\x1b[0m\r\n')
+      })
 
     term.onData(data => {
-      if (ws.readyState === WebSocket.OPEN) {
+      const ws = wsRef.current
+      if (ws?.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: 'data', data }))
       }
     })
 
     const resizeObs = new ResizeObserver(() => {
       fit.fit()
-      if (ws.readyState === WebSocket.OPEN) {
+      const ws = wsRef.current
+      if (ws?.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }))
       }
     })
     if (termRef.current) resizeObs.observe(termRef.current)
 
     return () => {
+      disposed = true
       resizeObs.disconnect()
-      ws.close()
+      wsRef.current?.close()
       term.dispose()
       wsRef.current = null
       xtermRef.current = null

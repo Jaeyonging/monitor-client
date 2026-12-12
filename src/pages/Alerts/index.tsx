@@ -4,7 +4,6 @@ import {
   getAlertRules, createAlertRule, updateAlertRule, deleteAlertRule,
   toggleAlertRule, getAlertHistory, clearAlertHistory
 } from '../../api'
-import { useAuthStore } from '../../store/authStore'
 import type { AlertRule, AlertHistory } from '../../types'
 
 const METRICS = [
@@ -111,7 +110,6 @@ export default function Alerts() {
   const [showModal, setShowModal] = useState(false)
   const [editRule, setEditRule] = useState<AlertRule | null>(null)
   const [loading, setLoading] = useState(false)
-  const isGuest = useAuthStore(s => s.isGuest)
 
   const loadRules = () => getAlertRules().then(r => setRules(r.data))
   const loadHistory = () => getAlertHistory().then(r => setHistory(r.data))
@@ -153,7 +151,7 @@ export default function Alerts() {
             className="p-2 text-slate-400 hover:text-slate-100 hover:bg-slate-800 rounded-lg transition-colors">
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
-          {tab === 'rules' && !isGuest && (
+          {tab === 'rules' && (
             <button onClick={() => setShowModal(true)}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm transition-colors">
               <Plus size={14} /> 규칙 추가
@@ -193,8 +191,7 @@ export default function Alerts() {
                     {rule.last_triggered && <span>마지막: {new Date(rule.last_triggered).toLocaleString('ko-KR')}</span>}
                   </div>
                 </div>
-                {!isGuest && (
-                  <div className="flex items-center gap-1 shrink-0">
+                                  <div className="flex items-center gap-1 shrink-0">
                     <button onClick={() => handleToggle(rule.id)} className="p-1.5 text-slate-500 hover:text-slate-100 transition-colors">
                       {rule.enabled ? <ToggleRight size={18} className="text-indigo-400" /> : <ToggleLeft size={18} />}
                     </button>
@@ -204,7 +201,7 @@ export default function Alerts() {
                       <Trash2 size={14} />
                     </button>
                   </div>
-                )}
+                
               </div>
             </div>
           ))}
@@ -213,11 +210,10 @@ export default function Alerts() {
 
       {tab === 'history' && (
         <>
-          {!isGuest && (
-            <div className="flex justify-end mb-3">
+                      <div className="flex justify-end mb-3">
               <button onClick={handleClearHistory} className="text-xs text-slate-500 hover:text-red-400 transition-colors">전체 삭제</button>
             </div>
-          )}
+          
           <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
             {history.length === 0 && <p className="text-center py-12 text-slate-600 text-sm">히스토리가 없습니다.</p>}
             <div className="divide-y divide-slate-800/60">

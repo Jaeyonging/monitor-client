@@ -1,11 +1,11 @@
 import axios from 'axios'
 import type {
-  SystemMetrics, MetricsHistory, ProcessList, HealthEndpoint, HealthHistory,
+  SystemMetrics, MetricsHistory, ProcessList, HealthEndpoint, HealthHistory, Pm2Process,
   LogFile, DirListing, SecurityData, AnalyticsSite, AnalyticsData,
   AnalyticsIPDetail, AnalyticsPageDetail,
   SysInfoData, DiskIOData, DbStats, DbTable, DbSchema, QueryResult,
   SslCert, CronJob, AlertRule, AlertHistory, AppSettings,
-  Project, PortScanResult,
+  Project, PortScanResult, StatusData,
 } from '../types'
 
 const api = axios.create({ baseURL: '/api' })
@@ -37,8 +37,13 @@ export const sendCode = (email: string) =>
 export const verifyCode = (email: string, code: string) =>
   api.post<{ token: string; email: string }>('/auth/verify', { email, code })
 
-export const guestLogin = () =>
-  api.post<{ token: string; email: string; isGuest: boolean }>('/auth/guest')
+// SSE / 웹 터미널 연결용 30초 1회용 티켓
+export const getStreamTicket = () =>
+  api.post<{ ticket: string }>('/auth/stream-ticket')
+
+// 공개 status (인증 불필요)
+export const getPublicStatus = () =>
+  api.get<StatusData>('/status')
 
 // Metrics
 export const getCurrentMetrics = () =>
@@ -57,6 +62,9 @@ export const getHealthEndpoints = () =>
 
 export const addHealthEndpoint = (data: Partial<HealthEndpoint>) =>
   api.post<HealthEndpoint>('/healthcheck', data)
+
+export const updateHealthAlert = (id: number, data: Partial<HealthEndpoint>) =>
+  api.post<HealthEndpoint>(`/healthcheck/${id}/settings`, data)
 
 export const deleteHealthEndpoint = (id: number) =>
   api.post(`/healthcheck/${id}/delete`)
@@ -183,3 +191,13 @@ export const getSettings = () =>
 
 export const saveSettings = (data: Partial<AppSettings>) =>
   api.put<AppSettings>('/settings', data)
+
+// PM2 프로세스 감시
+export const getPm2Processes = () =>
+  api.get<Pm2Process[]>('/pm2')
+
+export const getPm2ErrorLog = (name: string, lines = 40) =>
+  api.get<{ path: string; tail: string }>(`/pm2/${encodeURIComponent(name)}/errorlog?lines=${lines}`)
+
+export const updatePm2Settings = (name: string, data: Partial<Pm2Process>) =>
+  api.post<Pm2Process>(`/pm2/${encodeURIComponent(name)}/settings`, data)

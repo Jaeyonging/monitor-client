@@ -2,9 +2,11 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import Layout from '../component/Layout'
 import Login from '../pages/Login'
+import Status from '../pages/Status'
 import Dashboard from '../pages/Dashboard'
 import Services from '../pages/Services'
 import HealthCheck from '../pages/HealthCheck'
+import Pm2 from '../pages/Pm2'
 import Logs from '../pages/Logs'
 import Files from '../pages/Files'
 import Security from '../pages/Security'
@@ -26,9 +28,13 @@ function PrivateRoute({ children }: { children: React.ReactNode }) {
 export default function AppRoutes() {
   return (
     <Routes>
+      {/* 공개 status 페이지 */}
+      <Route path="/" element={<Status />} />
       <Route path="/login" element={<Login />} />
+
+      {/* 관리자 (인증 필요) */}
       <Route
-        path="/"
+        path="/dashboard"
         element={
           <PrivateRoute>
             <Layout />
@@ -38,6 +44,7 @@ export default function AppRoutes() {
         <Route index element={<Dashboard />} />
         <Route path="services" element={<Services />} />
         <Route path="healthcheck" element={<HealthCheck />} />
+        <Route path="pm2" element={<Pm2 />} />
         <Route path="logs" element={<Logs />} />
         <Route path="files" element={<Files />} />
         <Route path="security" element={<Security />} />
@@ -51,6 +58,8 @@ export default function AppRoutes() {
         <Route path="settings" element={<Settings />} />
         <Route path="terminal" element={<Terminal />} />
       </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

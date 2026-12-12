@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, LineChart, Line } from 'recharts'
-import { TrendingUp, Users, Globe, RefreshCw, MousePointerClick, Monitor, X, ArrowLeft, Lock } from 'lucide-react'
+import { TrendingUp, Users, Globe, RefreshCw, MousePointerClick, Monitor, X, ArrowLeft } from 'lucide-react'
 import { getAnalyticsSites, getAnalytics, getAnalyticsIPDetail, getAnalyticsPageDetail } from '../../api'
-import { useAuthStore } from '../../store/authStore'
 import type { AnalyticsSite, AnalyticsData, AnalyticsIPDetail, AnalyticsPageDetail } from '../../types'
 
 const DAYS_OPTIONS = [
@@ -50,21 +49,7 @@ function DetailDrawer({ title, onClose, children }: { title: string; onClose: ()
   )
 }
 
-function GuestBlur({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative">
-      <div className="blur-sm pointer-events-none select-none">{children}</div>
-      <div className="absolute inset-0 flex items-center justify-center">
-        <span className="bg-slate-900/90 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-400 flex items-center gap-1.5">
-          <Lock size={11} className="shrink-0" />관리자만 볼 수 있습니다
-        </span>
-      </div>
-    </div>
-  )
-}
-
 export default function Analytics() {
-  const isGuest = useAuthStore(s => s.isGuest)
   const [sites, setSites] = useState<AnalyticsSite[]>([])
   const [selectedSite, setSelectedSite] = useState<string>('')
   const [days, setDays] = useState(7)
@@ -154,19 +139,9 @@ export default function Analytics() {
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
             <StatCard icon={TrendingUp} label="페이지뷰" value={data.totalRequests} sub={`${days}일 합계`} />
-            {isGuest ? <GuestBlur><StatCard icon={Users} label="순방문 IP" value={data.uniqueIPs} sub="고유 IP 기준" /></GuestBlur>
-              : <StatCard icon={Users} label="순방문 IP" value={data.uniqueIPs} sub="고유 IP 기준" />}
-            {isGuest ? <GuestBlur><StatCard icon={MousePointerClick} label="일 평균" value={avgPerDay} sub="pageviews/day" /></GuestBlur>
-              : <StatCard icon={MousePointerClick} label="일 평균" value={avgPerDay} sub="pageviews/day" />}
-            {isGuest ? (
-              <GuestBlur>
-                <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                  <div className="flex items-center gap-2 mb-2"><Monitor size={15} className="text-slate-500" /><span className="text-slate-500 text-xs font-medium uppercase tracking-wider">상태코드</span></div>
-                  <div className="flex flex-wrap gap-1.5 mt-1"><span className="text-xs px-2 py-0.5 rounded-md font-medium bg-slate-700 text-slate-400">2xx · ***</span></div>
-                </div>
-              </GuestBlur>
-            ) : (
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            {<StatCard icon={Users} label="순방문 IP" value={data.uniqueIPs} sub="고유 IP 기준" />}
+            {<StatCard icon={MousePointerClick} label="일 평균" value={avgPerDay} sub="pageviews/day" />}
+            {<div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <Monitor size={15} className="text-slate-500" />
                   <span className="text-slate-500 text-xs font-medium uppercase tracking-wider">상태코드</span>
@@ -178,8 +153,7 @@ export default function Analytics() {
                     </span>
                   ))}
                 </div>
-              </div>
-            )}
+              </div>}
           </div>
 
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 mb-5">
@@ -192,47 +166,31 @@ export default function Analytics() {
                   formatter={(v: number, name: string) => [v.toLocaleString(), name === 'requests' ? '페이지뷰' : '순방문 IP']} />
                 <Legend formatter={(v) => v === 'requests' ? '페이지뷰' : '순방문 IP'} wrapperStyle={{ fontSize: 12, color: '#94a3b8' }} />
                 <Bar dataKey="requests" fill="#6366f1" radius={[3,3,0,0]} />
-                {!isGuest && <Bar dataKey="uniqueIPs" fill="#10b981" radius={[3,3,0,0]} />}
+                <Bar dataKey="uniqueIPs" fill="#10b981" radius={[3,3,0,0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
-            <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-              <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-                <h2 className="text-slate-200 font-medium text-sm">Top 페이지</h2>
-                <span className="text-slate-600 text-xs">클릭 시 상세보기 · 조회 수</span>
-              </div>
-              <div className="divide-y divide-slate-800/60">
-                {data.topPages.slice(0, 10).map((p, i) => (
-                  <button key={i} onClick={() => openPageDetail(p.url)}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-800/40 transition-colors text-left">
-                    <span className="text-slate-700 text-xs font-mono w-5 shrink-0 tabular-nums">{i + 1}</span>
-                    <span className="text-slate-300 font-mono text-xs flex-1 truncate">{p.url}</span>
-                    <span className="text-indigo-400 font-mono text-xs font-medium tabular-nums shrink-0">{p.count.toLocaleString()}</span>
-                  </button>
-                ))}
-                {data.topPages.length === 0 && <p className="px-4 py-6 text-center text-slate-600 text-xs">데이터 없음</p>}
-              </div>
-            </div>
-
-            {isGuest ? (
-              <GuestBlur>
-                <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-                  <div className="px-4 py-3 border-b border-slate-800"><h2 className="text-slate-200 font-medium text-sm">Top IP</h2></div>
-                  <div className="divide-y divide-slate-800/60">
-                    {['***.***.***.***', '***.***.***.***', '***.***.***.***'].map((ip, i) => (
-                      <div key={i} className="flex items-center gap-3 px-4 py-2.5">
-                        <span className="text-slate-700 text-xs font-mono w-5">{i + 1}</span>
-                        <span className="text-slate-300 font-mono text-xs flex-1">{ip}</span>
-                        <span className="text-slate-400 font-mono text-xs">*** 건</span>
-                      </div>
-                    ))}
-                  </div>
+            {<div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+                <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+                  <h2 className="text-slate-200 font-medium text-sm">Top 페이지</h2>
+                  <span className="text-slate-600 text-xs">클릭 시 상세보기 · 조회 수</span>
                 </div>
-              </GuestBlur>
-            ) : (
-              <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+                <div className="divide-y divide-slate-800/60">
+                  {data.topPages.slice(0, 10).map((p, i) => (
+                    <button key={i} onClick={() => openPageDetail(p.url)}
+                      className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-800/40 transition-colors text-left">
+                      <span className="text-slate-700 text-xs font-mono w-5 shrink-0 tabular-nums">{i + 1}</span>
+                      <span className="text-slate-300 font-mono text-xs flex-1 truncate">{p.url}</span>
+                      <span className="text-indigo-400 font-mono text-xs font-medium tabular-nums shrink-0">{p.count.toLocaleString()}</span>
+                    </button>
+                  ))}
+                  {data.topPages.length === 0 && <p className="px-4 py-6 text-center text-slate-600 text-xs">데이터 없음</p>}
+                </div>
+              </div>}
+
+            {<div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
                 <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
                   <h2 className="text-slate-200 font-medium text-sm">Top IP</h2>
                   <span className="text-slate-600 text-xs">클릭 시 상세보기 · 페이지 요청 수</span>
@@ -256,27 +214,10 @@ export default function Analytics() {
                   ))}
                   {data.topIPs.length === 0 && <p className="px-4 py-6 text-center text-slate-600 text-xs">데이터 없음</p>}
                 </div>
-              </div>
-            )}
+              </div>}
           </div>
 
-          {isGuest ? (
-            <GuestBlur>
-              <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-                <div className="px-4 py-3 border-b border-slate-800"><h2 className="text-slate-200 font-medium text-sm">User Agent</h2></div>
-                <div className="divide-y divide-slate-800/60">
-                  {['Mozilla/5.0 (***)', 'Mozilla/5.0 (***)'].map((a, i) => (
-                    <div key={i} className="flex items-center gap-3 px-4 py-2.5">
-                      <span className="text-slate-700 text-xs font-mono w-5">{i + 1}</span>
-                      <span className="text-slate-400 text-xs flex-1 truncate font-mono">{a}</span>
-                      <span className="text-slate-500 font-mono text-xs">***</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </GuestBlur>
-          ) : (
-            <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+          {<div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-800">
                 <h2 className="text-slate-200 font-medium text-sm">User Agent</h2>
               </div>
@@ -290,8 +231,7 @@ export default function Analytics() {
                 ))}
                 {data.topAgents.length === 0 && <p className="px-4 py-6 text-center text-slate-600 text-xs">데이터 없음</p>}
               </div>
-            </div>
-          )}
+            </div>}
         </>
       )}
 

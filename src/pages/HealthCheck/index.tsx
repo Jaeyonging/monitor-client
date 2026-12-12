@@ -1,20 +1,40 @@
 import { useState, useMemo } from 'react'
-import { Plus, Trash2, RefreshCw, CheckCircle, XCircle, Clock, Wifi, WifiOff, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
-import { addHealthEndpoint, deleteHealthEndpoint, triggerCheck } from '../../api'
+import { Plus, Trash2, RefreshCw, CheckCircle, XCircle, Clock, Wifi, WifiOff, ChevronUp, ChevronDown, ChevronsUpDown, Bell, BellOff } from 'lucide-react'
+import { addHealthEndpoint, deleteHealthEndpoint, triggerCheck, updateHealthAlert } from '../../api'
 import { useSSE } from '../../hooks/useSSE'
-import { useAuthStore } from '../../store/authStore'
 import type { HealthEndpoint } from '../../types'
 
-type SortKey = 'name' | 'url' | 'method' | 'is_healthy' | 'last_response_time' | 'last_checked'
+type SortKey = 'name' | 'url' | 'method' | 'is_healthy' | 'last_response_time' | 'last_checked' | 'alerts_enabled'
 type SortDir = 'asc' | 'desc'
+
+function downtimeText(since: string | null) {
+  if (!since) return null
+  const m = Math.max(1, Math.round((Date.now() - new Date(since).getTime()) / 60000))
+  if (m < 60) return `${m}분째`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}시간째`
+  return `${Math.floor(h / 24)}일째`
+}
 
 function StatusBadge({ ep }: { ep: HealthEndpoint }) {
   if (ep.is_healthy === null || ep.last_checked === null) {
     return <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs bg-slate-700 text-slate-400"><Clock size={11} />미체크</span>
   }
-  return ep.is_healthy
-    ? <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs bg-emerald-400/10 text-emerald-400"><CheckCircle size={11} />정상</span>
-    : <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs bg-red-400/10 text-red-400"><XCircle size={11} />장애</span>
+  if (ep.is_healthy) {
+    return <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs bg-emerald-400/10 text-emerald-400"><CheckCircle size={11} />정상</span>
+  }
+  // 임계치에 아직 도달하지 않아 메일이 나가지 않은 구간은 '불안정'으로 구분
+  const confirmed = ep.alert_state === 'down'
+  const dt = downtimeText(ep.down_since)
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs ${
+      confirmed ? 'bg-red-400/10 text-red-400' : 'bg-amber-400/10 text-amber-400'
+    }`} title={ep.last_error || ''}>
+      <XCircle size={11} />
+      {confirmed ? '다운' : `불안정 ${ep.consecutive_failures}/${ep.fail_threshold}`}
+      {confirmed && dt && <span className="opacity-70">· {dt}</span>}
+    </span>
+  )
 }
 
 function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; sortDir: SortDir }) {
@@ -24,7 +44,7 @@ function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; s
     : <ChevronDown size={12} className="text-indigo-400" />
 }
 
-const defaultForm = { name: '', url: '', method: 'GET', expected_status: 200, interval_minutes: 5 }
+const defaultForm = { name: '', url: '', method: 'GET', expected_status: 200, interval_minutes: 5, fail_threshold: 2, notify_email: '' }
 
 export default function HealthCheck() {
   const [endpoints, setEndpoints] = useState<HealthEndpoint[]>([])
@@ -35,7 +55,6 @@ export default function HealthCheck() {
   const [sortDir, setSortDir] = useState<SortDir>('asc')
 
   const connected = useSSE<HealthEndpoint[]>('/api/healthcheck/stream', setEndpoints)
-  const isGuest = useAuthStore(s => s.isGuest)
 
   function handleSort(key: SortKey) {
     if (sortKey === key) {
@@ -72,6 +91,12 @@ export default function HealthCheck() {
     setEndpoints(prev => prev.filter(ep => ep.id !== id))
   }
 
+  async function handleToggleAlert(ep: HealthEndpoint) {
+    const next = ep.alerts_enabled ? 0 : 1
+    setEndpoints(prev => prev.map(e => e.id === ep.id ? { ...e, alerts_enabled: next } : e))
+    await updateHealthAlert(ep.id, { alerts_enabled: next })
+  }
+
   async function handleCheck(id: number) {
     setChecking(id)
     try {
@@ -103,15 +128,14 @@ export default function HealthCheck() {
           }`}>
             {connected ? <><Wifi size={12} /> 실시간</> : <><WifiOff size={12} /> 연결 중...</>}
           </div>
-          {!isGuest && (
-            <button
+                      <button
               onClick={() => setShowForm(!showForm)}
               className="flex items-center gap-2 px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors"
             >
               <Plus size={15} />
               추가
             </button>
-          )}
+          
         </div>
       </div>
 
@@ -146,6 +170,16 @@ export default function HealthCheck() {
               <input type="number" min={1} value={form.interval_minutes} onChange={e => setForm(p => ({ ...p, interval_minutes: parseInt(e.target.value) }))}
                 className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 text-sm outline-none focus:border-indigo-500 transition-colors" />
             </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-slate-400 text-xs">알림 임계치 (연속 실패)</label>
+              <input type="number" min={1} value={form.fail_threshold} onChange={e => setForm(p => ({ ...p, fail_threshold: parseInt(e.target.value) }))}
+                className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 text-sm outline-none focus:border-indigo-500 transition-colors" />
+            </div>
+            <div className="flex flex-col gap-1.5 col-span-2">
+              <label className="text-slate-400 text-xs">알림 이메일 <span className="text-slate-600">(비우면 전역 설정 사용)</span></label>
+              <input type="email" value={form.notify_email} onChange={e => setForm(p => ({ ...p, notify_email: e.target.value }))}
+                className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 text-sm outline-none focus:border-indigo-500 transition-colors" />
+            </div>
           </div>
           <div className="flex gap-2 mt-3">
             <button type="submit" className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition-colors">추가</button>
@@ -177,12 +211,15 @@ export default function HealthCheck() {
                 <th onClick={() => handleSort('last_checked')} className="text-left px-3 py-3 text-slate-400 font-medium text-xs uppercase tracking-wider cursor-pointer hover:text-slate-200 select-none hidden lg:table-cell">
                   <span className="inline-flex items-center gap-1">마지막 체크 <SortIcon col="last_checked" sortKey={sortKey} sortDir={sortDir} /></span>
                 </th>
+                <th onClick={() => handleSort('alerts_enabled')} className="text-left px-3 py-3 text-slate-400 font-medium text-xs uppercase tracking-wider cursor-pointer hover:text-slate-200 select-none">
+                  <span className="inline-flex items-center gap-1">알림 <SortIcon col="alerts_enabled" sortKey={sortKey} sortDir={sortDir} /></span>
+                </th>
                 <th className="text-right px-3 py-3 text-slate-400 font-medium text-xs uppercase tracking-wider">액션</th>
               </tr>
             </thead>
             <tbody>
               {sorted.length === 0 ? (
-                <tr><td colSpan={7} className="text-center py-10 text-slate-600">{!connected ? '연결 중...' : '등록된 엔드포인트가 없습니다.'}</td></tr>
+                <tr><td colSpan={8} className="text-center py-10 text-slate-600">{!connected ? '연결 중...' : '등록된 엔드포인트가 없습니다.'}</td></tr>
               ) : (
                 sorted.map(ep => (
                   <tr key={ep.id} className="border-t border-slate-800 hover:bg-slate-800/40 transition-colors">
@@ -199,9 +236,23 @@ export default function HealthCheck() {
                       {ep.last_checked ? new Date(ep.last_checked).toLocaleString('ko-KR') : '–'}
                     </td>
                     <td className="px-3 py-3">
+                      <button
+                        onClick={() => handleToggleAlert(ep)}
+                        title={ep.alerts_enabled
+                          ? `다운/복구 메일 발송 → ${ep.notify_email || '전역 알림 이메일'}`
+                          : '알림 꺼짐'}
+                        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs transition-colors ${
+                          ep.alerts_enabled
+                            ? 'bg-indigo-400/10 text-indigo-300 hover:bg-indigo-400/20'
+                            : 'bg-slate-800 text-slate-500 hover:text-slate-300'
+                        }`}
+                      >
+                        {ep.alerts_enabled ? <><Bell size={12} /> 켬</> : <><BellOff size={12} /> 끔</>}
+                      </button>
+                    </td>
+                    <td className="px-3 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        {!isGuest && (
-                          <>
+                                                  <>
                             <button onClick={() => handleCheck(ep.id)} disabled={checking === ep.id}
                               className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-400 hover:bg-indigo-400/10 transition-colors disabled:opacity-50" title="지금 체크">
                               <RefreshCw size={14} className={checking === ep.id ? 'animate-spin' : ''} />
@@ -211,7 +262,7 @@ export default function HealthCheck() {
                               <Trash2 size={14} />
                             </button>
                           </>
-                        )}
+                        
                       </div>
                     </td>
                   </tr>

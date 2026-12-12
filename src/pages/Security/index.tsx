@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Shield, RefreshCw, Wifi, Network, AlertTriangle, UserCheck, Lock, Server, X, ChevronRight } from 'lucide-react'
 import { getSecurityData } from '../../api'
-import { useAuthStore } from '../../store/authStore'
-import GuestBlock from '../../component/GuestBlock'
 import type { SecurityData } from '../../types'
 
 type DrawerType = 'connections' | 'failed' | null
@@ -51,9 +49,7 @@ export default function Security() {
   const [loading, setLoading] = useState(false)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [drawer, setDrawer] = useState<DrawerType>(null)
-  const isGuest = useAuthStore(s => s.isGuest)
 
-  if (isGuest) return <GuestBlock message="보안 정보는 관리자만 볼 수 있습니다." />
 
   async function load() {
     setLoading(true)

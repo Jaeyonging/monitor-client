@@ -5,8 +5,6 @@ import {
   Eye, EyeOff, ArrowLeft, RefreshCw, X, FilePlus, FolderPlus, Trash2, Copy,
 } from 'lucide-react'
 import { getFiles, getFileContent, createDir, createFile, requestDeleteFile, confirmDeleteFile } from '../../api'
-import { useAuthStore } from '../../store/authStore'
-import GuestBlock from '../../component/GuestBlock'
 import type { FileItem, DirListing } from '../../types'
 
 type SortKey = 'name' | 'size' | 'mtime' | 'mode'
@@ -48,7 +46,6 @@ function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; s
 }
 
 export default function Files() {
-  const isGuest = useAuthStore(s => s.isGuest)
   const [listing, setListing] = useState<DirListing | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -204,7 +201,6 @@ export default function Files() {
 
   const lineCount = viewerContent?.split('\n').length ?? 0
 
-  if (isGuest) return <GuestBlock message="파일 시스템 접근은 관리자만 가능합니다." />
 
   return (
     <div className="p-4 lg:p-6" onContextMenu={e => handleContextMenu(e, null)}>

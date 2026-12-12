@@ -1,8 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { RefreshCw, Search } from 'lucide-react'
 import { getLogFiles, getLogContent } from '../../api'
-import { useAuthStore } from '../../store/authStore'
-import GuestBlock from '../../component/GuestBlock'
 import type { LogFile } from '../../types'
 
 function formatSize(bytes: number) {
@@ -11,7 +9,6 @@ function formatSize(bytes: number) {
 }
 
 export default function Logs() {
-  const isGuest = useAuthStore(s => s.isGuest)
   const [files, setFiles] = useState<LogFile[]>([])
   const [selected, setSelected] = useState<string>('')
   const [lines, setLines] = useState<string[]>([])
@@ -62,7 +59,6 @@ export default function Logs() {
     )
   }
 
-  if (isGuest) return <GuestBlock message="로그 파일은 서버 내부 정보를 포함합니다." />
 
   return (
     <div className="p-4 lg:p-6 flex flex-col h-screen">

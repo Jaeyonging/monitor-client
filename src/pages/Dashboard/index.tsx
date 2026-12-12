@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { Cpu, MemoryStick, HardDrive, Clock, Wifi, WifiOff } from 'lucide-react'
 import { getMetricsHistory } from '../../api'
+import { useSSE } from '../../hooks/useSSE'
 import type { SystemMetrics, MetricsHistory } from '../../types'
 
 function formatBytes(bytes: number) {
@@ -51,19 +52,8 @@ const TIME_RANGES = [
 export default function Dashboard() {
   const [metrics, setMetrics] = useState<SystemMetrics | null>(null)
   const [history, setHistory] = useState<MetricsHistory[]>([])
-  const [connected, setConnected] = useState(false)
   const [range, setRange] = useState(60)
-
-  useEffect(() => {
-    const token = localStorage.getItem('monitor_token')
-    const es = new EventSource(`/api/metrics/stream?token=${encodeURIComponent(token || '')}`)
-    es.onopen = () => setConnected(true)
-    es.onmessage = (e) => {
-      try { setMetrics(JSON.parse(e.data)); setConnected(true) } catch {}
-    }
-    es.onerror = () => setConnected(false)
-    return () => es.close()
-  }, [])
+  const connected = useSSE<SystemMetrics>('/api/metrics/stream', setMetrics)
 
   useEffect(() => {
     const fetch = async () => {

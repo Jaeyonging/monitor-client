@@ -43,6 +43,13 @@ export interface HealthEndpoint {
   last_response_time: number | null
   is_healthy: boolean | null
   created_at: string
+  alerts_enabled: number
+  fail_threshold: number
+  consecutive_failures: number
+  alert_state: 'up' | 'down'
+  down_since: string | null
+  notify_email: string | null
+  last_error: string | null
 }
 
 export interface HealthHistory {
@@ -301,4 +308,75 @@ export interface AppSettings {
   metrics_retention_hours: string
   alert_cooldown_minutes: string
   allowed_emails: string
+}
+
+// 공개 status 페이지 (인증 불필요)
+export interface StatusIncident {
+  start: string
+  end: string
+  count: number
+  reason: string
+  // 같은 시간대에 여러 서비스가 함께 실패한 공통 장애의 일부
+  common?: boolean
+  // 로그인한 경우에만 내려옴
+  statusCode?: number | null
+  detail?: string | null
+}
+
+export interface StatusDay {
+  date: string
+  uptime: number | null
+  total: number
+  down: number
+  status: 'operational' | 'degraded' | 'partial' | 'down' | 'nodata'
+  incidents: StatusIncident[]
+}
+
+export interface StatusService {
+  id: number
+  name: string
+  domain: string | null
+  status: 'operational' | 'down' | 'unknown'
+  responseTime: number | null
+  uptime: number | null
+  days: StatusDay[]
+}
+
+export interface StatusData {
+  overall: 'operational' | 'partial_outage' | 'major_outage' | 'unknown'
+  days: number
+  updatedAt: string
+  services: StatusService[]
+  commonOutages?: StatusCommonOutage[]
+}
+
+// 서비스 여러 개가 같은 시간대에 함께 실패한 구간 (서버, 네트워크 같은 공통 경로 문제로 본다)
+export interface StatusCommonOutage {
+  date: string
+  start: string
+  end: string
+  services: number
+  names: string[]
+  count: number
+  reason: string
+}
+
+export interface Pm2Process {
+  name: string
+  pm_id: number | null
+  status: string | null
+  restart_time: number
+  pm_uptime: number | null
+  memory: number | null
+  cpu: number | null
+  alerts_enabled: number
+  restart_threshold: number
+  window_minutes: number
+  alert_state: 'ok' | 'crashloop' | 'down'
+  state_since: string | null
+  notify_email: string | null
+  last_checked: string | null
+  restarts_in_window: number | null
+  restarts_24h: number | null
+  uptime_ms: number | null
 }

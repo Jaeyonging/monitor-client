@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Save, Settings as SettingsIcon } from 'lucide-react'
 import { getSettings, saveSettings } from '../../api'
-import { useAuthStore } from '../../store/authStore'
-import GuestBlock from '../../component/GuestBlock'
 import type { AppSettings } from '../../types'
 
 function Field({ label, desc, children }: { label: string; desc?: string; children: React.ReactNode }) {
@@ -24,8 +22,6 @@ export default function Settings() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
-  const isGuest = useAuthStore(s => s.isGuest)
-  if (isGuest) return <GuestBlock message="설정은 관리자만 변경할 수 있습니다." />
 
   useEffect(() => {
     getSettings()
@@ -93,8 +89,7 @@ export default function Settings() {
             </Field>
           </div>
 
-          {!isGuest && (
-            <div className="px-4 pb-4 pt-4 flex items-center gap-3">
+                      <div className="px-4 pb-4 pt-4 flex items-center gap-3">
               <button onClick={handleSave} disabled={saving}
                 className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm transition-colors disabled:opacity-50">
                 <Save size={14} />
@@ -102,7 +97,7 @@ export default function Settings() {
               </button>
               {saved && <span className="text-emerald-400 text-sm">저장되었습니다.</span>}
             </div>
-          )}
+          
         </div>
       )}
 

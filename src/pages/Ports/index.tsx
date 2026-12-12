@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react'
 import {
   Network, Plus, Trash2, RefreshCw, ExternalLink, Wand2,
-  CheckCircle2, XCircle, AlertTriangle, Radio, Lock,
+  CheckCircle2, XCircle, AlertTriangle, Radio,
 } from 'lucide-react'
 import {
   getProjects, scanPorts, createProject, applyProject, deleteProject,
 } from '../../api'
-import { useAuthStore } from '../../store/authStore'
 import type { Project, ListeningPort } from '../../types'
 
 const emptyForm = { name: '', subdomain: '', port: '', description: '' }
@@ -32,10 +31,8 @@ export default function Ports() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const isGuest = useAuthStore(s => s.isGuest)
 
   const load = () => {
-    if (isGuest) return
     setLoading(true)
     Promise.all([getProjects(), scanPorts()])
       .then(([p, s]) => {
@@ -103,44 +100,6 @@ export default function Ports() {
 
   const usedPorts = new Set(listening.map(l => l.port))
 
-  // 게스트: 콘텐츠를 흐리게(블러) 처리하고 잠금 오버레이 표시 (데이터는 아예 불러오지 않음)
-  if (isGuest) {
-    return (
-      <div className="p-4 lg:p-6">
-        <div className="flex items-center gap-2 mb-5">
-          <Network size={20} className="text-indigo-400" />
-          <h1 className="text-xl font-semibold text-slate-100">포트 / 프로젝트 관리</h1>
-        </div>
-        <div className="relative">
-          {/* 블러 처리된 더미 콘텐츠 */}
-          <div className="blur-md select-none pointer-events-none" aria-hidden="true">
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 mb-5 h-32" />
-            <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-              {[...Array(6)].map((_, i) => (
-                <div key={i} className="flex items-center gap-4 px-4 py-4 border-b border-slate-800/60">
-                  <div className="h-3 bg-slate-800 rounded w-32" />
-                  <div className="h-3 bg-slate-800 rounded w-40" />
-                  <div className="h-3 bg-slate-800 rounded w-12" />
-                  <div className="h-3 bg-slate-800 rounded w-20 ml-auto" />
-                </div>
-              ))}
-            </div>
-          </div>
-          {/* 잠금 오버레이 */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="bg-slate-900/90 border border-slate-700 rounded-2xl px-8 py-10 text-center backdrop-blur-sm">
-              <div className="w-12 h-12 rounded-full bg-amber-500/15 flex items-center justify-center mx-auto mb-4">
-                <Lock size={22} className="text-amber-400" />
-              </div>
-              <p className="text-slate-100 font-medium text-sm">게스트는 볼 수 없는 페이지입니다</p>
-              <p className="text-slate-500 text-xs mt-1.5">포트 / 프로젝트 관리는 로그인한 사용자만 이용할 수 있습니다.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className="p-4 lg:p-6">
       <div className="flex items-center justify-between mb-5">
@@ -165,8 +124,7 @@ export default function Ports() {
       )}
 
       {/* 등록 폼 */}
-      {!isGuest && (
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 mb-5">
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 mb-5">
           <p className="text-slate-300 text-sm font-medium mb-3 flex items-center gap-2">
             <Plus size={15} className="text-indigo-400" /> 새 프로젝트 등록
           </p>
@@ -224,7 +182,7 @@ export default function Ports() {
             DNS는 자동이 아닙니다 — Gabia에서 <span className="font-mono text-amber-400">서브도메인 → A → {SERVER_IP}</span> 레코드를 직접 추가해야 연결됩니다.
           </p>
         </div>
-      )}
+      
 
       {/* 프로젝트 목록 */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
@@ -284,8 +242,7 @@ export default function Ports() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1">
-                      {!isGuest && (
-                        <>
+                                              <>
                           <button onClick={() => reapply(p)} title="Apache 재적용"
                             className="p-1.5 text-slate-500 hover:text-indigo-400 hover:bg-slate-800 rounded-lg transition-colors">
                             <RefreshCw size={14} />
@@ -295,7 +252,7 @@ export default function Ports() {
                             <Trash2 size={14} />
                           </button>
                         </>
-                      )}
+                      
                     </div>
                   </td>
                 </tr>

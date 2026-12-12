@@ -1,8 +1,6 @@
 import { useState, useMemo } from 'react'
 import { Wifi, WifiOff, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
 import { useSSE } from '../../hooks/useSSE'
-import { useAuthStore } from '../../store/authStore'
-import GuestBlock from '../../component/GuestBlock'
 import type { ProcessList } from '../../types'
 
 type SortKey = 'pid' | 'name' | 'cpu' | 'mem' | 'memRss' | 'state' | 'command'
@@ -29,7 +27,6 @@ function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; s
 }
 
 export default function Services() {
-  const isGuest = useAuthStore(s => s.isGuest)
   const [data, setData] = useState<ProcessList | null>(null)
   const [search, setSearch] = useState('')
   const [sortKey, setSortKey] = useState<SortKey>('cpu')
@@ -55,7 +52,6 @@ export default function Services() {
     })
   }, [data, search, sortKey, sortDir])
 
-  if (isGuest) return <GuestBlock message="프로세스 목록은 관리자만 볼 수 있습니다." />
 
   function handleSort(key: SortKey) {
     if (sortKey === key) {
